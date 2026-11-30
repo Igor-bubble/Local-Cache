@@ -15,6 +15,13 @@ object Prefs {
     private fun prefs(context: Context) =
         context.getSharedPreferences(BuildConfig.PREFS_FILE, Context.MODE_PRIVATE)
 
+    fun startOnBoot(context: Context): Boolean =
+        prefs(context).getBoolean("start_on_boot", true)
+
+    fun setStartOnBoot(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("start_on_boot", enabled).apply()
+    }
+
     fun cacheMaxGb(context: Context): Int =
         prefs(context).getInt("cache_max_gb", DEFAULT_CACHE_MAX_GB)
 
