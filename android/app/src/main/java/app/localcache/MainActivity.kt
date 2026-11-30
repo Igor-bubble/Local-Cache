@@ -3,6 +3,7 @@ package app.localcache
 import android.os.Bundle
 import android.text.InputType
 import android.util.Log
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -41,6 +42,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var urlText: TextView
     private lateinit var ipText: TextView
     private lateinit var usbText: TextView
+    private lateinit var btnBootToggle: Button
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var verifyJob: Job? = null
@@ -61,6 +63,29 @@ class MainActivity : AppCompatActivity() {
         urlText = findViewById(R.id.urlText)
         ipText = findViewById(R.id.ipText)
         usbText = findViewById(R.id.usbText)
+
+        val btnStop = findViewById<Button>(R.id.btnStop)
+        btnBootToggle = Button(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+            setOnClickListener {
+                val next = !Prefs.startOnBoot(this@MainActivity)
+                Prefs.setStartOnBoot(this@MainActivity, next)
+                updateBootButtonLabel()
+                statusText.text = if (next) {
+                    "Run on boot enabled — server will start silently after reboot"
+                } else {
+                    "Run on boot disabled"
+                }
+            }
+        }
+        (btnStop.parent as? ViewGroup)?.let { parent ->
+            val idx = parent.indexOfChild(btnStop)
+            parent.addView(btnBootToggle, if (idx >= 0) idx + 1 else parent.childCount)
+        }
+        updateBootButtonLabel()
 
         findViewById<Button>(R.id.btnRefreshIp).setOnClickListener {
             refreshLanIp(showDialogIfMultiple = true)
@@ -104,7 +129,7 @@ class MainActivity : AppCompatActivity() {
             startLocalServer()
         }
 
-        findViewById<Button>(R.id.btnStop).setOnClickListener {
+        btnStop.setOnClickListener {
             stopLocalServer()
         }
 
@@ -120,9 +145,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateBootButtonLabel() {
+        val enabled = Prefs.startOnBoot(this)
+        btnBootToggle.text = if (enabled) "Run on boot: ON" else "Run on boot: OFF"
+    }
+
     override fun onResume() {
         super.onResume()
         serverRunning = ServerManager.isRunning()
+        updateBootButtonLabel()
         statusJob?.cancel()
         statusJob = scope.launch {
             while (true) {
